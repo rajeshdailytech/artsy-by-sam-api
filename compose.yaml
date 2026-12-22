@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: artsy-by-sam-config-server
     ports:
-      - "8888:8888"
+      - "127.0.0.1:8888:8888"
     environment:
       CONFIG_REPO_LOCATION: file:/config-repo
     volumes:
