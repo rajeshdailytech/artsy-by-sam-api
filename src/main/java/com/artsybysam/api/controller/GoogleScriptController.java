@@ -55,7 +55,7 @@ public class GoogleScriptController {
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Media listing returned",
                     content = @Content(schema = @Schema(type = "object"))),
-            @ApiResponse(responseCode = "400", description = "The folderId parameter is missing or blank"),
+            @ApiResponse(responseCode = "400", description = "The required folderId query parameter is missing"),
             @ApiResponse(responseCode = "500", description = "Apps Script is not configured or returned an error")
     })
     @GetMapping("/images")
