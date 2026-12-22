@@ -24,7 +24,7 @@ Run the application:
 mvn spring-boot:run
 ```
 
-The API runs at http://localhost:8080.
+The API uses port **8080** by default.
 
 ### Configuration
 
@@ -35,6 +35,12 @@ export GOOGLE_SCRIPT_URL="https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/
 ```
 
 In IntelliJ IDEA, add `GOOGLE_SCRIPT_URL` under the Run Configuration's **Environment variables** field.
+
+To run Spring Boot on a different port, set the `SERVER_PORT` environment variable. For example:
+
+```bash
+SERVER_PORT=8087 mvn spring-boot:run
+```
 
 Do not commit API tokens, passwords, deployment secrets, or your local `.env` file.
 
@@ -66,9 +72,72 @@ From the repository root:
 docker compose up -d --build
 ```
 
-This builds the image and starts the API container in the background. The API is exposed on port 8080.
+By default, the API listens on container port **8080** and is exposed on host port **8080**.
 
-### 3. Verify the container
+### 3. Configure a different port
+
+Docker port mapping uses this format:
+
+```text
+HOST_PORT:CONTAINER_PORT
+```
+
+There are two common scenarios.
+
+**A. Change only the host port**
+
+Keep Spring Boot on its default container port 8080, but access it through host port 8087. Update the `ports` section in `compose.yaml`:
+
+```yaml
+ports:
+  - "8087:8080"
+```
+
+For a manually started container, use:
+
+```bash
+docker run -d \
+  --name artsy-by-sam-api \
+  -p 8087:8080 \
+  --env-file .env \
+  artsy-by-sam-api:1.0
+```
+
+The API is then available at `http://localhost:8087`.
+
+**B. Change the Spring Boot port inside the container**
+
+If Spring Boot itself is configured to listen on port 8087 (for example, with `SERVER_PORT=8087`), map host port 8087 to container port 8087:
+
+```bash
+docker run -d \
+  --name artsy-by-sam-api \
+  -p 8087:8087 \
+  -e SERVER_PORT=8087 \
+  --env-file .env \
+  artsy-by-sam-api:1.0
+```
+
+For Docker Compose, add `SERVER_PORT=8087` to `.env` and change the Compose port mapping to:
+
+```yaml
+ports:
+  - "8087:8087"
+environment:
+  GOOGLE_SCRIPT_URL: ${GOOGLE_SCRIPT_URL}
+  SERVER_PORT: ${SERVER_PORT}
+```
+
+Recreate the container after changing port configuration:
+
+```bash
+docker compose down
+docker compose up -d --build
+```
+
+The host port must be mapped to the port on which Spring Boot is actually listening inside the container.
+
+### 4. Verify the container
 
 Check container status:
 
@@ -76,7 +145,7 @@ Check container status:
 docker compose ps
 ```
 
-Check the application health endpoint:
+Check the application health endpoint (replace 8080 with your selected host port if needed):
 
 ```bash
 curl http://localhost:8080/actuator/health
@@ -84,13 +153,13 @@ curl http://localhost:8080/actuator/health
 
 The expected health status is `UP` when the application has started successfully.
 
-### 4. View application logs
+### 5. View application logs
 
 ```bash
 docker compose logs -f artsy-by-sam-api
 ```
 
-### 5. Stop the container
+### 6. Stop the container
 
 ```bash
 docker compose down
@@ -102,7 +171,7 @@ To rebuild after changing application code:
 docker compose up -d --build
 ```
 
-### 6. Build and run the image manually (optional)
+### 7. Build and run the image manually (optional)
 
 Build the image:
 
@@ -110,7 +179,7 @@ Build the image:
 docker build -t artsy-by-sam-api:1.0 .
 ```
 
-Run it:
+Run it with the default port:
 
 ```bash
 docker run -d \
@@ -151,7 +220,7 @@ curl "http://localhost:8080/api/images?folderId=YOUR_FOLDER_ID"
 curl http://localhost:8080/api/settings
 ```
 
-The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
+Replace port 8080 with the selected host port when using a custom mapping. The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
 
 ## Project contribution workflow
 
@@ -163,5 +232,6 @@ The `folderId` must be the ID of a gallery folder accessible through the configu
 ## Current implementation notes
 
 - The Docker image uses Java 17, matching the project's configured Java version.
+- The Spring Boot default port in `application.properties` is 8080; it can be overridden with `SERVER_PORT`.
 - The Docker build and runtime commands should be executed locally before treating the container workflow as verified.
 - Multi-platform image publishing and automated image publishing through GitHub Actions are planned follow-up work.
