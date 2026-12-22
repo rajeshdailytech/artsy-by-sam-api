@@ -314,7 +314,7 @@ Swagger UI is intended for development/testing. Before production, restrict or d
 
 ## Read APIs
 
-The following endpoints are currently available:
+The following application endpoints are currently available. For interactive request testing, use Swagger UI:
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -335,7 +335,7 @@ curl "http://localhost:8087/api/images?folderId=YOUR_FOLDER_ID"
 curl http://localhost:8087/api/settings
 ```
 
-Replace port 8080 with the selected host port when using a custom mapping. The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
+Replace port 8087 with the selected host port when using a custom mapping. The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
 
 ## Project contribution workflow
 
