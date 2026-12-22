@@ -54,7 +54,7 @@ public class GoogleScriptController {
             description = "Retrieves image/video metadata for the supplied Google Drive folder ID.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Media listing returned",
-                    content = @Content(schema = @Schema(type = "object", additionalProperties = true))),
+                    content = @Content(schema = @Schema(type = "object"))),
             @ApiResponse(responseCode = "400", description = "The folderId parameter is missing or blank"),
             @ApiResponse(responseCode = "500", description = "Apps Script is not configured or returned an error")
     })
