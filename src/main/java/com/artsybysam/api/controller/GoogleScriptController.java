@@ -41,7 +41,7 @@ public class GoogleScriptController {
             description = "Retrieves the gallery folder listing returned by the configured Apps Script integration.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Folder listing returned",
-                    content = @Content(schema = @Schema(type = "object", additionalProperties = true))),
+                    content = @Content(schema = @Schema(type = "object"))),
             @ApiResponse(responseCode = "500", description = "Apps Script is not configured or returned an error")
     })
     @GetMapping("/folders")
