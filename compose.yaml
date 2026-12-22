@@ -1,4 +1,17 @@
 services:
+  artsy-by-sam-config-server:
+    build:
+      context: ./config-server
+      dockerfile: Dockerfile
+    container_name: artsy-by-sam-config-server
+    ports:
+      - "127.0.0.1:8888:8888"
+    environment:
+      CONFIG_REPO_LOCATION: file:/config-repo/
+    volumes:
+      - ./config-repo:/config-repo:ro
+    restart: unless-stopped
+
   artsy-by-sam-api:
     build:
       context: .

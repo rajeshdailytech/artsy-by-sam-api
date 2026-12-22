@@ -44,6 +44,84 @@ SERVER_PORT=8087 mvn spring-boot:run
 
 Do not commit API tokens, passwords, deployment secrets, or your local `.env` file.
 
+
+## Centralized application configuration (Phase 1)
+
+The repository now includes a separate **Spring Cloud Config Server** for application-level properties. It runs independently from the existing Artsy By Sam API.
+
+### Architecture
+
+```text
+Admin / developer updates config-repo files
+                 |
+                 v
+     Config repository (Git-managed)
+                 |
+                 v
+       Spring Cloud Config Server
+              :8888
+                 |
+       GET /artsy-by-sam-api/default
+                 |
+                 v
+       Artsy By Sam API (next phase:
+       Config Client + refresh endpoint)
+```
+
+The current implementation uses Spring Cloud Config Server's **native file backend** so it works locally and in Docker without Google Cloud. The `config-repo/` directory is mounted read-only into the Config Server container. The host port is bound to `127.0.0.1` for local development. Keep configuration files in version control; never put passwords, API tokens, or other secrets in them. Do not expose this unauthenticated development Config Server to the public internet; authentication and network restrictions are required before deployment.
+
+### Start the Config Server
+
+From the repository root:
+
+```bash
+docker compose up -d --build artsy-by-sam-config-server
+```
+
+The Config Server listens on port **8888**. Check its health:
+
+```bash
+curl http://localhost:8888/actuator/health
+```
+
+Read the API's default configuration:
+
+```bash
+curl http://localhost:8888/artsy-by-sam-api/default
+```
+
+The response is Spring Cloud Config's JSON environment document. The same configuration can be requested in properties format:
+
+```bash
+curl http://localhost:8888/artsy-by-sam-api/default.properties
+```
+
+### Change a configuration value
+
+Edit `config-repo/artsy-by-sam-api.properties`, then request the Config Server endpoint again. For example:
+
+```properties
+artsy.gallery.cache-ttl-seconds=600
+artsy.media.autoplay-enabled=false
+logging.level.com.artsybysam=DEBUG
+```
+
+The Config Server reads from the mounted configuration directory when a request is made, so a container restart is not required for the Config Server to serve the changed file. **The API does not consume these properties yet**; connecting it as a Config Client and adding a protected refresh workflow are the next implementation phase.
+
+### Configuration naming
+
+Spring Cloud Config uses the URL pattern:
+
+```text
+/{application}/{profile}
+```
+
+For this project, the application name is `artsy-by-sam-api` and the default profile is `default`. Therefore, the file is `config-repo/artsy-by-sam-api.properties`. Profile-specific files can be added later, for example `artsy-by-sam-api-prod.properties`.
+
+### Version compatibility
+
+The Config Server uses Spring Cloud `2025.0.3`, which is the Spring Cloud release train aligned with Spring Boot 3.5.x. The existing API remains on Spring Boot 3.5.9. See the official [Spring Cloud compatibility matrix](https://spring.io/projects/spring-cloud#overview) before changing either version.
+
 ## Docker setup
 
 The repository includes a multi-stage `Dockerfile`, `.dockerignore`, and `compose.yaml`.
