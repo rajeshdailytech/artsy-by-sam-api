@@ -68,7 +68,7 @@ Admin / developer updates config-repo files
        Config Client + refresh endpoint)
 ```
 
-The current implementation uses Spring Cloud Config Server's **native file backend** so it works locally and in Docker without Google Cloud. The `config-repo/` directory is mounted read-only into the Config Server container. Keep configuration files in version control; never put passwords, API tokens, or other secrets in them.
+The current implementation uses Spring Cloud Config Server's **native file backend** so it works locally and in Docker without Google Cloud. The `config-repo/` directory is mounted read-only into the Config Server container. The host port is bound to `127.0.0.1` for local development. Keep configuration files in version control; never put passwords, API tokens, or other secrets in them. Do not expose this unauthenticated development Config Server to the public internet; authentication and network restrictions are required before deployment.
 
 ### Start the Config Server
 
