@@ -24,7 +24,7 @@ Run the application:
 mvn spring-boot:run
 ```
 
-The API uses port **8080** by default.
+The API uses port **8087** by default, as configured in `application.properties`.
 
 ### Configuration
 
@@ -150,7 +150,7 @@ From the repository root:
 docker compose up -d --build
 ```
 
-By default, the API listens on container port **8080** and is exposed on host port **8080**.
+The API listens on container port **8087** and is exposed on host port **8087** by the current Compose configuration.
 
 ### 3. Configure a different port
 
@@ -164,11 +164,11 @@ There are two common scenarios.
 
 **A. Change only the host port**
 
-Keep Spring Boot on its default container port 8080, but access it through host port 8087. Update the `ports` section in `compose.yaml`:
+If you want to expose host port 8080 while Spring Boot listens on container port 8087, update the `ports` section in `compose.yaml`:
 
 ```yaml
 ports:
-  - "8087:8080"
+  - "8080:8087"
 ```
 
 For a manually started container, use:
@@ -181,11 +181,11 @@ docker run -d \
   artsy-by-sam-api:1.0
 ```
 
-The API is then available at `http://localhost:8087`.
+The API is then available at `http://localhost:8080`.
 
 **B. Change the Spring Boot port inside the container**
 
-If Spring Boot itself is configured to listen on port 8087 (for example, with `SERVER_PORT=8087`), map host port 8087 to container port 8087:
+The current application configuration already listens on port 8087. Map host port 8087 to container port 8087:
 
 ```bash
 docker run -d \
@@ -226,7 +226,7 @@ docker compose ps
 Check the application health endpoint (replace 8080 with your selected host port if needed):
 
 ```bash
-curl http://localhost:8080/actuator/health
+curl http://localhost:8087/actuator/health
 ```
 
 The expected health status is `UP` when the application has started successfully.
@@ -275,9 +275,46 @@ docker stop artsy-by-sam-api
 docker rm artsy-by-sam-api
 ```
 
+
+## Interactive API documentation (OpenAPI / Swagger UI)
+
+The API uses SpringDoc OpenAPI to generate an OpenAPI 3 specification from the Spring MVC controllers and their annotations. Swagger UI provides an interactive page where you can inspect endpoints, view parameters and responses, and execute requests against your running API.
+
+Start the API, then open:
+
+- **Swagger UI:** [http://localhost:8087/swagger-ui.html](http://localhost:8087/swagger-ui.html)
+- **OpenAPI JSON:** [http://localhost:8087/v3/api-docs](http://localhost:8087/v3/api-docs)
+- **OpenAPI YAML:** [http://localhost:8087/v3/api-docs.yaml](http://localhost:8087/v3/api-docs.yaml)
+
+If you use another host port, replace `8087` with that port.
+
+### APIs documented
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Application health |
+| GET | `/api/google-script/test` | Test configured Apps Script connection |
+| GET | `/api/folders` | List gallery folders |
+| GET | `/api/images?folderId={folderId}` | List media in a Drive folder |
+| GET | `/api/settings` | Read website settings |
+
+The folder and settings/media response bodies are supplied by the existing Apps Script integration. Their exact JSON fields depend on the Apps Script response; the OpenAPI schema therefore documents them as generic JSON objects instead of inventing a response structure.
+
+### Test an endpoint in Swagger UI
+
+1. Start the API and open Swagger UI.
+2. Expand an endpoint, for example **GET /api/images**.
+3. Select **Try it out**.
+4. Enter a real, publicly accessible Google Drive folder ID in `folderId`.
+5. Select **Execute** and inspect the response code and body.
+
+The Apps Script Web App URL must be configured through `GOOGLE_SCRIPT_URL`. Calls that depend on Apps Script will fail if this setting is empty or the upstream script is unavailable. The health endpoint does not require Google Drive configuration.
+
+Swagger UI is intended for development/testing. Before production, restrict or disable the interactive documentation if the API should not be publicly discoverable.
+
 ## Read APIs
 
-The following endpoints are currently available:
+The following application endpoints are currently available. For interactive request testing, use Swagger UI:
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -292,13 +329,13 @@ The following endpoints are currently available:
 Start the application locally or through Docker, then run:
 
 ```bash
-curl http://localhost:8080/api/health
-curl http://localhost:8080/api/folders
-curl "http://localhost:8080/api/images?folderId=YOUR_FOLDER_ID"
-curl http://localhost:8080/api/settings
+curl http://localhost:8087/api/health
+curl http://localhost:8087/api/folders
+curl "http://localhost:8087/api/images?folderId=YOUR_FOLDER_ID"
+curl http://localhost:8087/api/settings
 ```
 
-Replace port 8080 with the selected host port when using a custom mapping. The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
+Replace port 8087 with the selected host port when using a custom mapping. The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
 
 ## Project contribution workflow
 
@@ -310,6 +347,6 @@ Replace port 8080 with the selected host port when using a custom mapping. The `
 ## Current implementation notes
 
 - The Docker image uses Java 17, matching the project's configured Java version.
-- The Spring Boot default port in `application.properties` is 8080; it can be overridden with `SERVER_PORT`.
+- The Spring Boot default port in `application.properties` is 8087; it can be overridden with `SERVER_PORT`.
 - The Docker build and runtime commands should be executed locally before treating the container workflow as verified.
 - Multi-platform image publishing and automated image publishing through GitHub Actions are planned follow-up work.
