@@ -350,3 +350,8 @@ Replace port 8087 with the selected host port when using a custom mapping. The `
 - The Spring Boot default port in `application.properties` is 8087; it can be overridden with `SERVER_PORT`.
 - The Docker build and runtime commands should be executed locally before treating the container workflow as verified.
 - Multi-platform image publishing and automated image publishing through GitHub Actions are planned follow-up work.
+
+
+### OpenAPI schema compatibility note
+
+Dynamic JSON responses from the Apps Script integration are documented with a generic `@Schema(type = "object")` declaration. Avoid setting `additionalProperties` to a boolean in the Swagger annotation; the annotation's Java type is not boolean in the OpenAPI version used by this project.
