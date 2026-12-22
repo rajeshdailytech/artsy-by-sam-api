@@ -1,0 +1,11 @@
+services:
+  artsy-by-sam-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: artsy-by-sam-api
+    ports:
+      - "8080:8080"
+    environment:
+      GOOGLE_SCRIPT_URL: ${GOOGLE_SCRIPT_URL}
+    restart: unless-stopped
