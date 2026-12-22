@@ -96,10 +96,10 @@ ports:
 For a manually started container, use:
 
 ```bash
-docker run -d \\
-  --name artsy-by-sam-api \\
-  -p 8087:8080 \\
-  --env-file .env \\
+docker run -d \
+  --name artsy-by-sam-api \
+  -p 8087:8080 \
+  --env-file .env \
   artsy-by-sam-api:1.0
 ```
 
@@ -110,11 +110,11 @@ The API is then available at `http://localhost:8087`.
 If Spring Boot itself is configured to listen on port 8087 (for example, with `SERVER_PORT=8087`), map host port 8087 to container port 8087:
 
 ```bash
-docker run -d \\
-  --name artsy-by-sam-api \\
-  -p 8087:8087 \\
-  -e SERVER_PORT=8087 \\
-  --env-file .env \\
+docker run -d \
+  --name artsy-by-sam-api \
+  -p 8087:8087 \
+  -e SERVER_PORT=8087 \
+  --env-file .env \
   artsy-by-sam-api:1.0
 ```
 
@@ -182,10 +182,10 @@ docker build -t artsy-by-sam-api:1.0 .
 Run it with the default port:
 
 ```bash
-docker run -d \\
-  --name artsy-by-sam-api \\
-  -p 8080:8080 \\
-  --env-file .env \\
+docker run -d \
+  --name artsy-by-sam-api \
+  -p 8080:8080 \
+  --env-file .env \
   artsy-by-sam-api:1.0
 ```
 
