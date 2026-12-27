@@ -389,6 +389,67 @@ If the service does not start or an endpoint that depends on Google Apps Script 
 
 By default, Render can deploy new commits pushed to the configured branch when automatic deploys are enabled. For a manual deployment, open the service in the Render Dashboard and use **Manual Deploy → Deploy latest commit**. Check the deployment logs and then verify `/api/health` after deployment.
 
+
+## Code quality and test coverage (JaCoCo + SonarQube)
+
+The project uses **JaCoCo** to collect test coverage and **SonarQube Community Build** to inspect code quality. This workflow runs locally; it does not require GitHub Actions, a cloud runner, or a public SonarQube server.
+
+### Prerequisites
+
+- Java 17
+- Maven 3.9+
+- A running SonarQube Community Build instance (for example, `http://localhost:9000`)
+- A SonarQube user token with permission to analyze this project
+
+### Generate the JaCoCo coverage report
+
+The JaCoCo Maven plugin is configured in `pom.xml`. Run the full Maven verification lifecycle from the repository root:
+
+```bash
+mvn clean verify
+```
+
+This compiles the application, runs the tests, and creates the JaCoCo XML and HTML reports:
+
+- **XML:** `target/site/jacoco/jacoco.xml` (imported by SonarQube)
+- **HTML:** `target/site/jacoco/index.html` (open in a browser to inspect coverage by package and class)
+
+Coverage reflects the code exercised by the tests that actually ran. If there are no tests for a class, that class will have no covered lines.
+
+### Analyze the project with local SonarQube
+
+1. Start your local SonarQube server and make sure it is reachable at `http://localhost:9000`.
+2. In SonarQube, create or select the project with key `artsy-by-sam-api`.
+3. Generate a user or project analysis token in **My Account → Security** (or the project analysis token option if available).
+4. Set the token in your terminal. Do not paste the token into a command committed to Git or into this README:
+
+```bash
+export SONAR_TOKEN="YOUR_SONAR_TOKEN"
+```
+
+5. Run the Maven build, tests, coverage report, and SonarQube analysis:
+
+```bash
+mvn clean verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+  -Dsonar.projectKey=artsy-by-sam-api \
+  -Dsonar.host.url=http://localhost:9000 \
+  -Dsonar.token="$SONAR_TOKEN" \
+  -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+```
+
+Open the project dashboard:
+
+`http://localhost:9000/dashboard?id=artsy-by-sam-api`
+
+The **Coverage** measure is populated from the JaCoCo XML report. Bugs, vulnerabilities, code smells, and Quality Gate status are separate SonarQube analysis results; a successful Maven build alone does not prove that SonarQube analysis completed. Look for `ANALYSIS SUCCESSFUL` in the Maven output and verify the analysis date in the dashboard.
+
+### Notes
+
+- SonarQube analyzes the checked-out source code on the machine where the Maven command runs. For this local setup, the Mac and SonarQube server must be running during analysis.
+- `localhost` is only reachable from the same machine (or the same network namespace). A GitHub-hosted Actions runner cannot reach a SonarQube instance running on your Mac through `http://localhost:9000`.
+- JaCoCo reports coverage for code exercised by automated tests; it does not generate tests or guarantee correctness.
+- Never commit SonarQube tokens, passwords, or other credentials. If a token is exposed, revoke it and generate a replacement.
+
 ## Project contribution workflow
 
 - Keep each feature or implementation step in a focused branch and pull request.
