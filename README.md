@@ -337,6 +337,58 @@ curl http://localhost:8087/api/settings
 
 Replace port 8087 with the selected host port when using a custom mapping. The `folderId` must be the ID of a gallery folder accessible through the configured Apps Script integration.
 
+## Render deployment
+
+The Spring Boot API is deployed on Render as a Docker-based web service.
+
+### Production URL
+
+- **API health check:** https://artsy-by-sam-api.onrender.com/api/health
+
+The health endpoint can be used as the Render health-check path. A successful response indicates that the Spring Boot API process is running.
+
+### Render service configuration
+
+The repository includes a multi-stage `Dockerfile` that builds the application with Maven and runs the packaged Spring Boot JAR on Java 17.
+
+When creating or updating the Render web service:
+
+1. Connect the GitHub repository `rajeshdailytech/artsy-by-sam-api`.
+2. Select **Docker** as the runtime/environment so Render builds from the repository's `Dockerfile`.
+3. Set the service's health-check path to `/api/health`.
+4. Add the required environment variable in **Render Dashboard → your web service → Environment**:
+
+   | Variable | Value |
+   |---|---|
+   | `GOOGLE_SCRIPT_URL` | Your deployed Google Apps Script Web App URL ending in `/exec` |
+
+5. Save the environment changes and deploy the latest commit.
+
+Do not put the actual Apps Script deployment URL, credentials, or other secrets in this README or commit them to Git. Configure them only in Render's Environment settings.
+
+### Verify the production deployment
+
+Open the health endpoint:
+
+```bash
+curl https://artsy-by-sam-api.onrender.com/api/health
+```
+
+Expected response:
+
+```json
+{
+  "application": "artsy-by-sam-api",
+  "status": "UP"
+}
+```
+
+If the service does not start or an endpoint that depends on Google Apps Script fails, review the service's **Logs** in the Render Dashboard and confirm that `GOOGLE_SCRIPT_URL` is configured correctly.
+
+### Deploying future changes
+
+By default, Render can deploy new commits pushed to the configured branch when automatic deploys are enabled. For a manual deployment, open the service in the Render Dashboard and use **Manual Deploy → Deploy latest commit**. Check the deployment logs and then verify `/api/health` after deployment.
+
 ## Project contribution workflow
 
 - Keep each feature or implementation step in a focused branch and pull request.
