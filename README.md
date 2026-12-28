@@ -468,3 +468,48 @@ The **Coverage** measure is populated from the JaCoCo XML report. Bugs, vulnerab
 ### OpenAPI schema compatibility note
 
 Dynamic JSON responses from the Apps Script integration are documented with a generic `@Schema(type = "object")` declaration. Avoid setting `additionalProperties` to a boolean in the Swagger annotation; the annotation's Java type is not boolean in the OpenAPI version used by this project.
+
+
+## Production API CORS
+
+The API allows browser-based requests to `/api/**` only from explicitly configured frontend origins. The production Vercel site is the default allowed origin:
+
+`https://artsy-by-sam-web.vercel.app`
+
+### Render configuration
+
+The default is suitable for the production Vercel deployment. To override it or allow additional trusted frontend deployments, set `CORS_ALLOWED_ORIGINS` in **Render Dashboard → artsy-by-sam-api → Environment** to a comma-separated list of exact origins:
+
+```text
+CORS_ALLOWED_ORIGINS=https://artsy-by-sam-web.vercel.app,https://your-preview-domain.example
+```
+
+Use origins only (scheme + host + optional port); do not include URL paths or a trailing slash. Keep this list limited to trusted frontend deployments. The application applies this policy centrally to `/api/**`, allows standard API methods and request headers, does not allow cookies/credentialed cross-origin requests, and caches preflight results for one hour.
+
+CORS is a browser access policy, not API authentication or authorization. Do not treat it as a substitute for protecting future administrative or write endpoints.
+
+### Verify the production CORS response
+
+After the Render deployment completes, run:
+
+```bash
+curl -i -X OPTIONS \
+  -H "Origin: https://artsy-by-sam-web.vercel.app" \
+  -H "Access-Control-Request-Method: GET" \
+  https://artsy-by-sam-api.onrender.com/api/folders
+```
+
+The response should include:
+
+```http
+Access-Control-Allow-Origin: https://artsy-by-sam-web.vercel.app
+Access-Control-Allow-Methods: GET,POST,PUT,PATCH,DELETE,OPTIONS
+```
+
+A normal GET can also be checked with:
+
+```bash
+curl -i \
+  -H "Origin: https://artsy-by-sam-web.vercel.app" \
+  https://artsy-by-sam-api.onrender.com/api/folders
+```
