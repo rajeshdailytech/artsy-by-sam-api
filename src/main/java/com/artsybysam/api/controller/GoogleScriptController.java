@@ -1,7 +1,7 @@
 package com.artsybysam.api.controller;
 
 import com.artsybysam.api.service.GoogleAppsScriptService;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
