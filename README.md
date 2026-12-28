@@ -45,82 +45,59 @@ SERVER_PORT=8087 mvn spring-boot:run
 Do not commit API tokens, passwords, deployment secrets, or your local `.env` file.
 
 
-## Centralized application configuration (Phase 1)
+## Centralized application configuration
 
-The repository now includes a separate **Spring Cloud Config Server** for application-level properties. It runs independently from the existing Artsy By Sam API.
+The API is a Spring Cloud Config Client. At startup it requests configuration for `artsy-by-sam-api` from the separately deployed Config Server, which reads the private Git repository `rajeshdailytech/artsy-by-sam-config`.
 
-### Architecture
-
-```text
-Admin / developer updates config-repo files
-                 |
-                 v
-     Config repository (Git-managed)
-                 |
-                 v
-       Spring Cloud Config Server
-              :8888
-                 |
-       GET /artsy-by-sam-api/default
-                 |
-                 v
-       Artsy By Sam API (next phase:
-       Config Client + refresh endpoint)
-```
-
-The current implementation uses Spring Cloud Config Server's **native file backend** so it works locally and in Docker without Google Cloud. The `config-repo/` directory is mounted read-only into the Config Server container. The host port is bound to `127.0.0.1` for local development. Keep configuration files in version control; never put passwords, API tokens, or other secrets in them. Do not expose this unauthenticated development Config Server to the public internet; authentication and network restrictions are required before deployment.
-
-### Start the Config Server
-
-From the repository root:
-
-```bash
-docker compose up -d --build artsy-by-sam-config-server
-```
-
-The Config Server listens on port **8888**. Check its health:
-
-```bash
-curl http://localhost:8888/actuator/health
-```
-
-Read the API's default configuration:
-
-```bash
-curl http://localhost:8888/artsy-by-sam-api/default
-```
-
-The response is Spring Cloud Config's JSON environment document. The same configuration can be requested in properties format:
-
-```bash
-curl http://localhost:8888/artsy-by-sam-api/default.properties
-```
-
-### Change a configuration value
-
-Edit `config-repo/artsy-by-sam-api.properties`, then request the Config Server endpoint again. For example:
-
-```properties
-artsy.gallery.cache-ttl-seconds=600
-artsy.media.autoplay-enabled=false
-logging.level.com.artsybysam=DEBUG
-```
-
-The Config Server reads from the mounted configuration directory when a request is made, so a container restart is not required for the Config Server to serve the changed file. **The API does not consume these properties yet**; connecting it as a Config Client and adding a protected refresh workflow are the next implementation phase.
-
-### Configuration naming
-
-Spring Cloud Config uses the URL pattern:
+### Configuration flow
 
 ```text
-/{application}/{profile}
+Private Git config repository
+          |
+          v
+Spring Cloud Config Server (Render)
+          | HTTP Basic
+          v
+Artsy By Sam API (Render)
+          |
+          v
+React frontend (Vercel) -> API endpoints
 ```
 
-For this project, the application name is `artsy-by-sam-api` and the default profile is `default`. Therefore, the file is `config-repo/artsy-by-sam-api.properties`. Profile-specific files can be added later, for example `artsy-by-sam-api-prod.properties`.
+React does not call Config Server. The Config Server is not in the normal gallery request path.
 
-### Version compatibility
+### API environment variables
 
-The Config Server uses Spring Cloud `2025.0.3`, which is the Spring Cloud release train aligned with Spring Boot 3.5.x. The existing API remains on Spring Boot 3.5.9. See the official [Spring Cloud compatibility matrix](https://spring.io/projects/spring-cloud#overview) before changing either version.
+Configure these in Render Dashboard -> `artsy-by-sam-api` -> Environment:
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `CONFIG_SERVER_URL` | Yes for centralized config | Base URL of the deployed Config Server |
+| `CONFIG_SERVER_USERNAME` | Yes for authenticated Config Server | Must match the Config Server username |
+| `CONFIG_SERVER_PASSWORD` | Yes for authenticated Config Server | Must match the Config Server password |
+| `CONFIG_SERVER_LABEL` | No | Git branch/tag/commit; defaults to `main` |
+
+The Config Server itself requires `CONFIG_GIT_URI`, `CONFIG_GIT_LABEL`, `CONFIG_GIT_USERNAME`, `CONFIG_GIT_PASSWORD`, `CONFIG_SERVER_USERNAME`, and `CONFIG_SERVER_PASSWORD` in its own deployment environment. Use a fine-grained, read-only Git credential restricted to the private config repository. Keep credentials in deployment environment settings, never in Git.
+
+### Startup and fallback behavior
+
+The API uses `optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}`. If Config Server is unavailable, startup continues using local fallback values in `application.properties`. This avoids making gallery API availability depend on Config Server being awake or reachable. When reachable, remote configuration overrides local defaults.
+
+The API retrieves configuration at startup. A Git change does not instantly change a running API or rebuild Caffeine caches. For this first phase, restart or redeploy the API after changing centrally managed settings. A later controlled refresh feature must rebuild the cache manager safely; simply adding `@RefreshScope` to an unrelated bean is insufficient.
+
+### Local development
+
+Run Config Server separately with its required environment variables, then start the API:
+
+```bash
+CONFIG_SERVER_URL=http://localhost:8888 \
+CONFIG_SERVER_USERNAME=your-local-username \
+CONFIG_SERVER_PASSWORD=your-local-password \
+GOOGLE_SCRIPT_URL=your-apps-script-url \
+mvn spring-boot:run
+```
+
+For API-only development without a local Config Server, leave `CONFIG_SERVER_URL` unset. The optional import falls back to local properties.
 
 ## Docker setup
 
@@ -534,8 +511,7 @@ share the cache load to reduce duplicate Apps Script requests.
 
 ### Configure cache TTLs
 
-The defaults can be overridden with environment variables in Render or a local
-environment. Values are in seconds and must be greater than zero.
+The defaults are stored in the private Config Server Git repository and can also be overridden with environment variables in Render or a local environment. Values are in seconds and must be greater than zero.
 
 | Environment variable | Default | Purpose |
 |---|---:|---|
@@ -558,7 +534,6 @@ folder cache expires; no frontend or backend redeployment is required.
   maximum delay before a new media item appears is approximately two minutes after
   the folder's cached response was created.
 - The cache stores JSON metadata only, not image files, thumbnails, or media bytes.
-- Cache TTLs are independent from the separate Spring Cloud Config Server setup;
-  the API currently reads these values from its own Spring configuration/environment.
+- Cache TTLs are supplied by Config Server at API startup when reachable; local application properties remain the fallback.
 - To verify behavior, request the same endpoint repeatedly and inspect upstream
   Apps Script logs; within the TTL, repeated requests should be served from memory.
