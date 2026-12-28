@@ -28,7 +28,7 @@ The API uses port **8087** by default, as configured in `application.properties`
 
 ### JSON processing compatibility
 
-The Google Apps Script service uses Jackson 3's `tools.jackson.databind.JsonNode`, matching Spring Boot 4's default JSON message-conversion stack used by `RestClient`. Do not add Jackson 2's `com.fasterxml.jackson.databind.JsonNode` as a substitute: the Boot 4 `RestClient` converter cannot deserialize that Jackson 2 abstract type from its Jackson 3 response converter. Keep the JSON model type and HTTP message-conversion stack on Jackson 3.
+The Google Apps Script service and `GoogleScriptController` use Jackson 3's `tools.jackson.databind.JsonNode`, matching Spring Boot 4's default JSON stack. Keep all application `JsonNode` imports on `tools.jackson.databind`; do not use Jackson 2's `com.fasterxml.jackson.databind.JsonNode` in controllers or services. Do not add Jackson 2's `com.fasterxml.jackson.databind.JsonNode` as a substitute: the Boot 4 `RestClient` converter cannot deserialize that Jackson 2 abstract type from its Jackson 3 response converter. Keep the JSON model type and HTTP message-conversion stack on Jackson 3.
 
 ### Spring REST client dependency
 
