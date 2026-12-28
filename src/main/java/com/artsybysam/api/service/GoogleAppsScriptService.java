@@ -2,6 +2,7 @@ package com.artsybysam.api.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
@@ -28,10 +29,12 @@ public class GoogleAppsScriptService {
         return restClient.get().uri(scriptUrl).retrieve().body(String.class);
     }
 
+    @Cacheable(cacheNames = "galleryFolders", sync = true)
     public JsonNode getFolders() {
         return get("folders", null);
     }
 
+    @Cacheable(cacheNames = "galleryImages", key = "#folderId", sync = true)
     public JsonNode getImages(String folderId) {
         if (folderId == null || folderId.isBlank()) {
             throw new IllegalArgumentException("Query parameter 'folderId' is required.");
@@ -39,6 +42,7 @@ public class GoogleAppsScriptService {
         return get("images", folderId);
     }
 
+    @Cacheable(cacheNames = "gallerySettings", sync = true)
     public JsonNode getSettings() {
         return get("settings", null);
     }

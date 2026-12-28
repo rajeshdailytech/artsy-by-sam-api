@@ -513,3 +513,52 @@ curl -i \
   -H "Origin: https://artsy-by-sam-web.vercel.app" \
   https://artsy-by-sam-api.onrender.com/api/folders
 ```
+
+
+## Gallery metadata caching
+
+The API caches successful metadata responses from Google Apps Script in a bounded,
+in-memory **Caffeine** cache. This reduces repeated upstream calls and helps avoid
+Google Apps Script / Drive rate limits. Image and video bytes are not cached by the
+API; the frontend continues to load the existing media URLs directly.
+
+| Data | Cache name | Default TTL | Cache key |
+|---|---|---:|---|
+| Gallery folders | `galleryFolders` | 5 minutes | One shared entry |
+| Folder media | `galleryImages` | 2 minutes | `folderId` |
+| Website settings | `gallerySettings` | 10 minutes | One shared entry |
+
+Only successful service results are cached. Upstream exceptions are propagated and
+are not stored as successful cache entries. Concurrent requests for the same key
+share the cache load to reduce duplicate Apps Script requests.
+
+### Configure cache TTLs
+
+The defaults can be overridden with environment variables in Render or a local
+environment. Values are in seconds and must be greater than zero.
+
+| Environment variable | Default | Purpose |
+|---|---:|---|
+| `GALLERY_FOLDERS_CACHE_TTL_SECONDS` | `300` | Folder-list freshness window |
+| `GALLERY_IMAGES_CACHE_TTL_SECONDS` | `120` | Per-folder media freshness window |
+| `GALLERY_SETTINGS_CACHE_TTL_SECONDS` | `600` | Website-settings freshness window |
+| `GALLERY_CACHE_MAXIMUM_SIZE` | `500` | Maximum entries in each cache |
+
+For example, set `GALLERY_IMAGES_CACHE_TTL_SECONDS=60` to refresh folder media
+more frequently. A new image added to Drive becomes visible after the relevant
+folder cache expires; no frontend or backend redeployment is required.
+
+### Operational notes
+
+- This is an in-memory cache local to each running API instance. It is cleared when
+  the instance restarts or is redeployed, and separate instances do not share entries.
+- Keep one API instance for the current low-cost deployment. If the service is later
+  scaled horizontally, consider a shared cache only if measured traffic requires it.
+- Cache expiry is time-based, not a push notification from Google Drive. The default
+  maximum delay before a new media item appears is approximately two minutes after
+  the folder's cached response was created.
+- The cache stores JSON metadata only, not image files, thumbnails, or media bytes.
+- Cache TTLs are independent from the separate Spring Cloud Config Server setup;
+  the API currently reads these values from its own Spring configuration/environment.
+- To verify behavior, request the same endpoint repeatedly and inspect upstream
+  Apps Script logs; within the TTL, repeated requests should be served from memory.
