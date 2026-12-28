@@ -30,6 +30,10 @@ The API uses port **8087** by default, as configured in `application.properties`
 
 The current controllers and Google Apps Script service use Jackson 2 APIs from `com.fasterxml.jackson.databind` (including `JsonNode`). Spring Boot 4 uses Jackson 3 as its default JSON stack, so the API declares `com.fasterxml.jackson.core:jackson-databind` explicitly to retain the existing Jackson 2 source compatibility. Keep this dependency until the application code is intentionally migrated to Jackson 3 (`tools.jackson.*`) and its integration is tested.
 
+### Spring REST client dependency
+
+The API calls Google Apps Script using Spring Framework's `RestClient`. With Spring Boot 4, the auto-configured `RestClient.Builder` is provided by the dedicated `spring-boot-starter-restclient`; it is not supplied by `spring-boot-starter-web` alone. Keep the REST client starter in the main (runtime) dependencies, not test scope, because `GoogleAppsScriptService` injects its builder when the application starts.
+
 ### Spring MVC test dependencies
 
 Spring Boot 4 modularizes test support by technology. In addition to `spring-boot-starter-test`, the project declares `spring-boot-starter-webmvc-test` in test scope for MockMvc and MVC test auto-configuration. The `@AutoConfigureMockMvc` import uses `org.springframework.boot.webmvc.test.autoconfigure` in Spring Boot 4.
