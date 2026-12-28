@@ -511,8 +511,7 @@ share the cache load to reduce duplicate Apps Script requests.
 
 ### Configure cache TTLs
 
-The defaults can be overridden with environment variables in Render or a local
-environment. Values are in seconds and must be greater than zero.
+The defaults are stored in the private Config Server Git repository and can also be overridden with environment variables in Render or a local environment. Values are in seconds and must be greater than zero.
 
 | Environment variable | Default | Purpose |
 |---|---:|---|
@@ -535,7 +534,6 @@ folder cache expires; no frontend or backend redeployment is required.
   maximum delay before a new media item appears is approximately two minutes after
   the folder's cached response was created.
 - The cache stores JSON metadata only, not image files, thumbnails, or media bytes.
-- Cache TTLs are independent from the separate Spring Cloud Config Server setup;
-  the API currently reads these values from its own Spring configuration/environment.
+- Cache TTLs are supplied by Config Server at API startup when reachable; local application properties remain the fallback.
 - To verify behavior, request the same endpoint repeatedly and inspect upstream
   Apps Script logs; within the TTL, repeated requests should be served from memory.
