@@ -26,6 +26,10 @@ mvn spring-boot:run
 
 The API uses port **8087** by default, as configured in `application.properties`.
 
+### JSON processing compatibility
+
+The current controllers and Google Apps Script service use Jackson 2 APIs from `com.fasterxml.jackson.databind` (including `JsonNode`). Spring Boot 4 uses Jackson 3 as its default JSON stack, so the API declares `com.fasterxml.jackson.core:jackson-databind` explicitly to retain the existing Jackson 2 source compatibility. Keep this dependency until the application code is intentionally migrated to Jackson 3 (`tools.jackson.*`) and its integration is tested.
+
 ### Configuration
 
 Set the Apps Script Web App URL outside source control:
