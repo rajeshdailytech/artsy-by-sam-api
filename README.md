@@ -549,3 +549,28 @@ folder cache expires; no frontend or backend redeployment is required.
 - Cache TTLs are supplied by Config Server at API startup when reachable; local application properties remain the fallback.
 - To verify behavior, request the same endpoint repeatedly and inspect upstream
   Apps Script logs; within the TTL, repeated requests should be served from memory.
+
+
+## Nested Google Drive folder response contract
+
+The `GET /api/folders` endpoint returns the JSON produced by the configured Google Apps Script `action=folders` operation without reshaping it. To support recursive folder navigation in the React frontend, Apps Script should return a flat array of folder objects using this contract:
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `id` | Yes | Google Drive folder ID |
+| `name` | Yes | Display name |
+| `parentId` | No | Immediate parent folder ID; omit or use `null` for top-level folders |
+
+Example response:
+
+```json
+[
+  { "id": "home-folder-id", "name": "Home" },
+  { "id": "weddings-folder-id", "name": "Weddings", "parentId": "home-folder-id" },
+  { "id": "traditional-folder-id", "name": "Traditional", "parentId": "weddings-folder-id" }
+]
+```
+
+The frontend uses `parentId` to build the breadcrumb and show only immediate child folders at each navigation level. The existing `GET /api/images?folderId=...` endpoint remains responsible for listing media in the selected folder. The API does not recursively aggregate media, rename Drive folders, or infer parent relationships from folder names.
+
+Legacy Apps Script responses containing only `id` and `name` remain valid and are treated as top-level folders. The Apps Script implementation must be updated separately to emit `parentId`; this API repository does not contain the Apps Script source.
