@@ -38,7 +38,7 @@ public class GoogleScriptController {
 
     @Operation(
             summary = "List gallery folders",
-            description = "Retrieves the gallery folder listing returned by the configured Apps Script integration.")
+            description = "Retrieves the gallery folder listing returned by Apps Script. Folder objects may include parentId to represent nested Drive folders; the response is forwarded without reshaping.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Folder listing returned",
                     content = @Content(schema = @Schema(type = "object"))),
